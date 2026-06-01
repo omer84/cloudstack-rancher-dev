@@ -1,0 +1,13 @@
+# Force LF for shell scripts and YAML so they work on Linux/macOS even when
+# checked out on Windows. Everything else uses git's auto detection.
+* text=auto eol=lf
+*.sh        text eol=lf
+*.bash      text eol=lf
+Makefile    text eol=lf
+*.yml       text eol=lf
+*.yaml      text eol=lf
+
+# Treat these as binary so they never get line-ending rewrites.
+*.png binary
+*.jpg binary
+*.ico binary
