@@ -1,0 +1,11 @@
+.env
+.kube/
+.kubeconfig
+*.kubeconfig
+rancher/bootstrap-password.txt
+.DS_Store
+*.swp
+*.swo
+*.log
+.idea/
+.vscode/

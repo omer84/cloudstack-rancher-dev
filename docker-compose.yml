@@ -1,0 +1,24 @@
+# CloudStack Simulator — all-in-one image (mgmt server + MySQL + simulated hypervisor)
+# Source: https://github.com/apache/cloudstack/tree/main/tools/docker
+# Image:  https://hub.docker.com/r/apache/cloudstack-simulator
+
+services:
+  cloudstack:
+    image: ${CLOUDSTACK_IMAGE:-apache/cloudstack-simulator}:${CLOUDSTACK_TAG:-4.19.1.0}
+    container_name: ${CLOUDSTACK_CONTAINER_NAME:-cloudstack-simulator}
+    ports:
+      # Internal port is 5050; expose on host as 8080 by default.
+      - "${CLOUDSTACK_HOST_PORT:-8080}:5050"
+    restart: unless-stopped
+    healthcheck:
+      # The /client/ UI returns 200 once Tomcat + mgmt server are fully up.
+      test: ["CMD-SHELL", "curl -fsS http://localhost:5050/client/ >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 40
+      start_period: 180s
+    volumes:
+      - cloudstack-mysql:/var/lib/mysql
+
+volumes:
+  cloudstack-mysql:

@@ -1,0 +1,30 @@
+# k3d cluster config — this cluster is Rancher's upstream (a.k.a. "local") cluster.
+# Docs: https://k3d.io/v5.6.0/usage/configfile/
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: rancher-upstream
+servers: 1
+agents: 2
+image: rancher/k3s:v1.30.4-k3s1
+ports:
+  - port: 80:80
+    nodeFilters: [loadbalancer]
+  - port: 443:443
+    nodeFilters: [loadbalancer]
+options:
+  k3d:
+    wait: true
+    timeout: 120s
+    disableLoadbalancer: false
+  k3s:
+    extraArgs:
+      # Disable bundled traefik — Rancher uses ingress-nginx via its chart.
+      - arg: --disable=traefik
+        nodeFilters: [server:*]
+      # Smaller leader-election timings keep dev restarts snappy.
+      - arg: --kube-controller-manager-arg=leader-elect-lease-duration=15s
+        nodeFilters: [server:*]
+  kubeconfig:
+    updateDefaultKubeconfig: true
+    switchCurrentContext: true

@@ -1,0 +1,67 @@
+name: smoke
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install k3d
+        run: |
+          curl -s https://raw.githubusercontent.com/k3d-io/k3d/main/install.sh | bash
+          k3d version
+
+      - name: Install helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.15.4
+
+      - name: Install kubectl
+        uses: azure/setup-kubectl@v4
+        with:
+          version: v1.30.4
+
+      - name: Install jq
+        run: sudo apt-get update -y && sudo apt-get install -y jq
+
+      - name: Prepare .env
+        run: cp .env.example .env
+
+      - name: Hosts entry for rancher.localhost
+        run: echo "127.0.0.1 rancher.localhost" | sudo tee -a /etc/hosts
+
+      # CloudStack simulator is heavy; CI runs the lighter half (k3d + Rancher)
+      # plus a CloudStack image-pull smoke. Full make up is documented but not run
+      # in CI to keep the job under 40 min on hosted runners.
+      - name: CloudStack image pull smoke
+        run: docker pull apache/cloudstack-simulator:4.19.1.0
+
+      - name: Bring up k3d + Rancher
+        run: |
+          make preflight
+          make k3d
+          make rancher
+
+      - name: Verify Rancher /ping
+        run: |
+          # Allow 2 min for ingress to settle after rollout.
+          for i in {1..24}; do
+            if curl -ksf https://rancher.localhost/ping | grep -q pong; then
+              echo "Rancher /ping OK"; exit 0
+            fi
+            sleep 5
+          done
+          kubectl -n cattle-system get pods
+          kubectl -n cattle-system describe pod -l app=rancher | tail -100
+          exit 1
+
+      - name: Teardown
+        if: always()
+        run: make down || true
